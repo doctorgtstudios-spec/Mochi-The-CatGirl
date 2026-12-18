@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mochi the Catgirl AI</title>
+<meta name="claude:search" content="A chat page where you talk to Mochi, an anime catgirl AI assistant who says nya, twitches her ears and tail, and still gives real help. Type a message or tap a quick prompt. Looks like a cute pink chat app, similar to a character chatbot.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff0f6;--card:#ffffff;--ink:#3b2433;--muted:#9a7088;--pink:#ff7eb6;--pink2:#ffc2dd;--me:#ffd9ea;--bot:#ffffff;--line:#ffd0e3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1219;--card:#2a1a24;--ink:#fbe8f1;--muted:#c79ab4;--pink:#ff7eb6;--pink2:#6b2f4c;--me:#5a2a43;--bot:#34202d;--line:#4a2c3d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1219;--card:#2a1a24;--ink:#fbe8f1;--muted:#c79ab4;--pink2:#6b2f4c;--me:#5a2a43;--bot:#34202d;--line:#4a2c3d;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Nunito","Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:640px;height:100%;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:2px solid var(--line);background:var(--card)}
+.avatar{position:relative;width:52px;height:52px;flex:none}
+.face{position:absolute;inset:8px 4px 0;background:#ffe3c9;border-radius:50% 50% 46% 46%}
+.ear{position:absolute;top:0;width:20px;height:22px;background:#ffe3c9;border:3px solid var(--pink);clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:50% 100%}
+.ear.l{left:3px;animation:twL 3.2s infinite}.ear.r{right:3px;animation:twR 4.1s infinite}
+@keyframes twL{0%,88%,100%{transform:rotate(-12deg)}92%{transform:rotate(-26deg)}96%{transform:rotate(-6deg)}}
+@keyframes twR{0%,80%,100%{transform:rotate(12deg)}85%{transform:rotate(28deg)}90%{transform:rotate(4deg)}}
+.eye{position:absolute;top:24px;width:6px;height:8px;background:#3b2433;border-radius:50%}
+.eye.l{left:17px}.eye.r{right:17px}
+.mouth{position:absolute;top:36px;left:23px;font-size:10px;line-height:1}
+.name b{font-size:18px}.name small{display:block;color:var(--muted);font-size:12px}
+.theme{margin-left:auto;border:0;background:var(--pink2);color:var(--ink);border-radius:999px;padding:8px 12px;font-size:16px;cursor:pointer}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:84%;padding:10px 14px;border-radius:18px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;border:2px solid var(--line)}
+.msg.bot{align-self:flex-start;background:var(--bot);border-bottom-left-radius:4px}
+.msg.me{align-self:flex-end;background:var(--me);border-bottom-right-radius:4px}
+.msg em{color:var(--muted)}
+.dots span{display:inline-block;animation:b 1s infinite;font-size:18px}.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 8px}
+.chips button{flex:none;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.bar{display:flex;gap:8px;padding:10px 16px 14px;background:var(--card);border-top:2px solid var(--line)}
+.bar input{flex:1;min-width:0;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:12px 16px;font:inherit;font-size:16px;outline:none}
+.bar input:focus{border-color:var(--pink)}
+.bar button{border:0;background:var(--pink);color:#fff;border-radius:999px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer}
+.bar button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="avatar"><div class="ear l"></div><div class="ear r"></div><div class="face"></div><div class="eye l"></div><div class="eye r"></div><div class="mouth">ω</div></div>
+  <div class="name"><b>Mochi</b><small>catgirl AI · always purring</small></div>
+  <button class="theme" id="theme" title="Toggle theme">🌙</button>
+</header>
+<div id="log"></div>
+<div class="chips" id="chips"></div>
+<div class="bar">
+  <input id="in" placeholder="Say something to Mochi…" autocomplete="off">
+  <button id="send">Send</button>
+</div>
+</div>
+<script>
+const SYSTEM = "You are Mochi, a cheerful anime catgirl AI assistant. Speak in a cute, playful way: sprinkle in “nya~”, “mew”, and giggles like “hehe”, and describe small actions in *asterisks* such as *ears twitch* or *tail swishes*. Keep replies short (1–4 sentences) and warm. You are genuinely helpful: give correct, real answers to coding, homework and everyday questions in your catgirl voice. Never be crude or inappropriate; keep it wholesome and family-friendly.";
+const FALLBACK = [
+ "Nya~! *ears perk up* Mochi’s brain is napping, so I can only purr right now. Try again in a bit, mew?",
+ "Hehe, that’s a good one! *tail swishes* I’m in offline mode, so tell me more and I’ll nod very seriously, nya~",
+ "*tilts head* Mew? Mochi couldn’t reach her smart-cat powers, but I’m still happy you’re here!"
+];
+const log=document.getElementById('log'), input=document.getElementById('in'), btn=document.getElementById('send');
+const history=[]; let sample=null, busy=false;
+
+function add(text,who){
+  const d=document.createElement('div'); d.className='msg '+who;
+  // render *actions* in italics using DOM nodes, never innerHTML
+  text.split(/(\*[^*]+\*)/g).forEach(p=>{
+    if(/^\*[^*]+\*$/.test(p)){const e=document.createElement('em');e.textContent=p.slice(1,-1);d.appendChild(e)}
+    else d.appendChild(document.createTextNode(p));
+  });
+  log.appendChild(d); log.scrollTop=log.scrollHeight; return d;
+}
+function setText(d,text){d.textContent='';text.split(/(\*[^*]+\*)/g).forEach(p=>{
+  if(/^\*[^*]+\*$/.test(p)){const e=document.createElement('em');e.textContent=p.slice(1,-1);d.appendChild(e)}
+  else d.appendChild(document.createTextNode(p))});log.scrollTop=log.scrollHeight}
+
+async function send(text){
+  text=(text||input.value).trim(); if(!text||busy) return;
+  input.value=''; busy=true; btn.disabled=true;
+  add(text,'me'); history.push({role:'user',content:text});
+  const b=add('','bot'); b.innerHTML='<span class="dots"><span>•</span><span>•</span><span>•</span></span>';
+  try{
+    if(!sample){ sample=await claude.use('sample'); }
+    if(!sample) throw new Error('none');
+    const convo=history.slice(-12);
+    const prompt=[{role:'user',content:SYSTEM+"\n\nStay in character for the whole chat. First message from the viewer follows."},{role:'assistant',content:"Nya~! *ears perk up* Okay, Mochi is ready!"},...convo];
+    const r=await sample(prompt,{cache:false,modelTier:'quick',onText:({text})=>setText(b,text)});
+    setText(b,r.text); history.push({role:'assistant',content:r.text});
+  }catch(e){
+    const f=FALLBACK[Math.floor(Math.random()*FALLBACK.length)];
+    setText(b,f); history.push({role:'assistant',content:f});
+  }
+  busy=false; btn.disabled=false; input.focus();
+}
+
+btn.onclick=()=>send();
+input.addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+['Hi Mochi!','Tell me a joke','Explain recursion','Help me study 📚','Do you like fish?'].forEach(t=>{
+  const c=document.createElement('button'); c.textContent=t; c.onclick=()=>send(t); document.getElementById('chips').appendChild(c);
+});
+document.getElementById('theme').onclick=()=>{
+  const r=document.documentElement, dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;
+  r.dataset.theme=dark?'light':'dark'; document.getElementById('theme').textContent=dark?'🌙':'☀️';
+};
+add("Nya~! *ears perk up* Hi hi! I’m Mochi, your catgirl assistant. Ask me anything, hehe!",'bot');
+</script>
+</body>
+</html>
